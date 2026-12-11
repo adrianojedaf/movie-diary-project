@@ -4,15 +4,233 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Movie Diary</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  </head>
-  <body>
-    <!--
-      Homepage.
 
-      What goes here: the navbar (FR008), a search bar (FR010), a container for
-      the movie cards (FR011) and a <dialog> for the search results.
-    -->
+    <!-- Fonts: Playfair Display (titles), Inter (body), Special Elite (typewriter labels) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-ink: #0d0b09;
+        --color-booth: #16120e;
+        --color-frame: #211b15;
+        --color-screen: #2b241c;
+        --color-amber: #e8a33d;
+        --color-amber-light: #f7cd7e;
+        --color-cream: #f3e9d7;
+        --color-dust: #a8998a;
+        --color-alarm: #d9534f;
+
+        --font-display: "Playfair Display", serif;
+        --font-sans: "Inter", sans-serif;
+        --font-type: "Special Elite", monospace;
+
+        --animate-spin-slow: spin 10s linear infinite;
+      }
+
+      /* Tailwind v4 gives buttons the default cursor: show the hand on every clickable button */
+      @layer base {
+        button:not(:disabled),
+        [role="button"]:not(:disabled) {
+          cursor: pointer;
+        }
+      }
+
+      /* Horizontal sprocket strip under the navbar and above the footer */
+      @utility film-strip-edge {
+        height: 0.625rem;
+        background-color: var(--color-frame);
+        background-image: repeating-linear-gradient(to right, var(--color-ink) 0 10px, transparent 10px 18px);
+        background-size: 14px 5px;
+        background-position: center;
+        background-repeat: repeat-x;
+      }
+      /* Sprocket strip on the sides of a card */
+      @utility film-strip-card {
+        width: 0.75rem;
+        flex-shrink: 0;
+        background-image: repeating-linear-gradient(to bottom, var(--color-ink) 0 10px, transparent 10px 18px);
+        background-size: 5px 14px;
+        background-position: center;
+        background-repeat: repeat-y;
+      }
+      /* Beam of light from the camera lens towards the search panel */
+      @utility light-beam {
+        clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 62%);
+        background-image: linear-gradient(to right, color-mix(in oklab, var(--color-amber-light) 35%, transparent), transparent 85%);
+      }
+      /* Lets an SVG group spin around its own centre */
+      @utility reel-spin {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+    </style>
+  </head>
+  <body class="flex min-h-screen flex-col bg-ink font-sans text-cream antialiased">
+    <!-- Navbar -->
+    <header class="bg-booth">
+      <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <a href="index.html" class="flex shrink-0 items-center gap-2 font-display text-lg font-extrabold sm:text-xl">
+          <svg class="size-7 text-amber motion-safe:animate-spin-slow" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2.5" />
+            <circle cx="16" cy="16" r="2.5" fill="currentColor" />
+            <circle cx="16" cy="8.5" r="3.2" fill="currentColor" />
+            <circle cx="23.1" cy="13.7" r="3.2" fill="currentColor" />
+            <circle cx="20.4" cy="22" r="3.2" fill="currentColor" />
+            <circle cx="11.6" cy="22" r="3.2" fill="currentColor" />
+            <circle cx="8.9" cy="13.7" r="3.2" fill="currentColor" />
+          </svg>
+          <span>Movie <em class="text-amber">Diary</em></span>
+        </a>
+        <ul class="flex items-center gap-1 whitespace-nowrap text-xs sm:gap-3 sm:text-sm">
+          <li>
+            <a href="index.html" aria-current="page" class="rounded-full bg-amber px-3 py-2 font-semibold text-ink transition hover:bg-amber-light sm:px-4">Now Showing</a>
+          </li>
+          <li>
+            <a href="journal.html" class="rounded-full px-3 py-2 text-dust transition hover:text-cream sm:px-4">My Reel</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="film-strip-edge"></div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero: camera illustration + search "screen" -->
+      <section class="relative overflow-hidden border-b border-frame">
+        <!-- Warm glow behind the camera -->
+        <div class="pointer-events-none absolute top-10 left-1/4 size-96 -translate-x-1/2 rounded-full bg-amber/10 blur-3xl" aria-hidden="true"></div>
+
+        <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-0 lg:py-10">
+          <!-- Camera illustration (decorative) -->
+          <div class="relative flex justify-center lg:col-span-5">
+            <!-- Light beam (desktop only) -->
+            <div class="pointer-events-none absolute top-6 left-3/4 hidden h-72 w-80 blur-xl lg:block" aria-hidden="true">
+              <div class="light-beam size-full"></div>
+            </div>
+
+            <svg class="relative w-56 sm:w-64 lg:w-72" viewBox="0 0 260 280" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <!-- Film running from the reels into the body -->
+              <path d="M66 86 L90 118" class="stroke-amber" stroke-width="2.5" stroke-dasharray="4 5" />
+              <path d="M150 78 L140 118" class="stroke-amber" stroke-width="2.5" stroke-dasharray="4 5" />
+
+              <!-- Left reel -->
+              <g class="reel-spin motion-safe:animate-spin-slow">
+                <circle cx="60" cy="50" r="36" class="stroke-amber" stroke-width="3.5" />
+                <circle cx="60" cy="50" r="5" class="fill-amber" />
+                <circle cx="60" cy="31" r="8" class="stroke-amber" stroke-width="3" />
+                <circle cx="78" cy="44" r="8" class="stroke-amber" stroke-width="3" />
+                <circle cx="71" cy="65" r="8" class="stroke-amber" stroke-width="3" />
+                <circle cx="49" cy="65" r="8" class="stroke-amber" stroke-width="3" />
+                <circle cx="42" cy="44" r="8" class="stroke-amber" stroke-width="3" />
+              </g>
+
+              <!-- Right reel -->
+              <g class="reel-spin motion-safe:animate-spin-slow">
+                <circle cx="155" cy="46" r="32" class="stroke-amber" stroke-width="3.5" />
+                <circle cx="155" cy="46" r="4.5" class="fill-amber" />
+                <circle cx="155" cy="29" r="7" class="stroke-amber" stroke-width="3" />
+                <circle cx="171" cy="41" r="7" class="stroke-amber" stroke-width="3" />
+                <circle cx="165" cy="60" r="7" class="stroke-amber" stroke-width="3" />
+                <circle cx="145" cy="60" r="7" class="stroke-amber" stroke-width="3" />
+                <circle cx="139" cy="41" r="7" class="stroke-amber" stroke-width="3" />
+              </g>
+
+              <!-- Camera body -->
+              <rect x="22" y="118" width="160" height="86" rx="10" class="fill-booth stroke-amber" stroke-width="3.5" />
+              <rect x="40" y="135" width="58" height="32" rx="4" class="stroke-dust" stroke-width="2.5" />
+              <circle cx="150" cy="168" r="15" class="stroke-dust" stroke-width="2.5" />
+              <path d="M150 168 L160 157" class="stroke-amber" stroke-width="3" />
+
+              <!-- Lens -->
+              <rect x="182" y="142" width="26" height="40" class="fill-booth stroke-amber" stroke-width="3.5" />
+              <path d="M208 150 L240 128 L240 196 L208 174 Z" class="fill-booth stroke-amber" stroke-width="3.5" />
+
+              <!-- Tripod -->
+              <path d="M102 204 L60 270 M102 204 L102 270 M102 204 L144 270" class="stroke-dust" stroke-width="3.5" />
+            </svg>
+          </div>
+
+          <!-- Search "screen" -->
+          <div class="relative rounded-2xl border border-white/10 bg-linear-to-br from-screen to-booth p-6 shadow-2xl shadow-amber/10 sm:p-10 lg:col-span-7">
+            <h1 class="font-display text-4xl leading-tight font-extrabold sm:text-5xl">
+              Every film you love,<br />
+              <em class="text-amber">on one reel.</em>
+            </h1>
+            <p class="mt-4 max-w-md text-sm leading-relaxed text-dust sm:text-base">
+              Browse what's popular, search the whole TMDB archive and keep the films that matter in your personal reel.
+            </p>
+
+            <form id="search-form" class="mt-8 flex flex-col gap-3 sm:flex-row" role="search">
+              <label for="search-input" class="sr-only">Search movies</label>
+              <div class="relative flex-1">
+                <svg class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-dust" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                  id="search-input"
+                  type="search"
+                  name="query"
+                  placeholder="Search for a movie…"
+                  autocomplete="off"
+                  class="w-full rounded-full border border-white/5 bg-ink/80 py-3 pr-4 pl-11 text-sm text-cream placeholder:text-dust/70 focus:border-amber/60 focus:ring-2 focus:ring-amber/30 focus:outline-none"
+                />
+              </div>
+              <button type="submit" class="rounded-full bg-amber px-7 py-3 text-sm font-semibold text-ink transition hover:bg-amber-light">Roll film</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Popular movies -->
+      <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div class="mb-8 flex items-end justify-between gap-4">
+          <h2 class="font-display text-3xl font-bold">Popular this week</h2>
+          <p class="text-xs text-dust">Data from TMDB</p>
+        </div>
+
+        <!-- Filled by JS: the movie cards, or the error message (give the message col-span-full) -->
+        <div id="popular-movies" class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"></div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-booth">
+      <div class="film-strip-edge"></div>
+      <p class="px-4 py-6 text-center text-xs text-dust">Movie Diary · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </footer>
+
+    <!-- Search dialog: JS opens it with showModal() -->
+    <dialog
+      id="search-dialog"
+      aria-labelledby="search-title"
+      class="m-auto w-[calc(100%-2rem)] max-w-4xl overflow-hidden rounded-2xl bg-booth text-cream shadow-2xl ring-1 shadow-amber/20 ring-white/10 backdrop:bg-ink/70 backdrop:backdrop-blur-sm"
+    >
+      <div class="flex">
+        <div class="film-strip-card bg-frame"></div>
+        <div class="min-w-0 flex-1 p-5 sm:p-6">
+          <div class="mb-4 flex items-center justify-between gap-4">
+            <!-- Filled by JS: Results for “{query}” -->
+            <h2 id="search-title" class="font-display text-2xl font-bold"></h2>
+            <form method="dialog">
+              <button type="submit" aria-label="Close search" class="flex size-8 items-center justify-center rounded-full border border-dust/40 text-dust transition hover:border-cream hover:text-cream">
+                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </form>
+          </div>
+          <!-- Filled by JS: "{n} films found" + the result cards, or the no-results / error message -->
+          <div id="search-results" class="max-h-[65vh] overflow-y-auto"></div>
+        </div>
+        <div class="film-strip-card bg-frame"></div>
+      </div>
+    </dialog>
 
     <!-- Your TMDB token, from the copy you made of config.example.js. It has to
          load before main.js. See "The setup" in README.md. -->

@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Movie Diary — Dynamic components</title>
+
+    <!--
+      Reference page, not part of the app.
+      It shows every piece of the UI that is built from data, filled with
+      sample data, so the group can see the finished look and copy the
+      structure and classes.
+
+      How to read it:
+      - Open it in the browser to see the result.
+      - Read the source (this file) for the markup. Each piece sits between
+        "COMPONENT START" and "COMPONENT END" comments.
+      - {…} in the notes marks data. Sample titles, ratings and notes are invented.
+      - Sample posters are SVG gradients. In the app the src is
+        https://image.tmdb.org/t/p/w500 + poster_path.
+    -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-ink: #0d0b09;
+        --color-booth: #16120e;
+        --color-frame: #211b15;
+        --color-screen: #2b241c;
+        --color-amber: #e8a33d;
+        --color-amber-light: #f7cd7e;
+        --color-cream: #f3e9d7;
+        --color-dust: #a8998a;
+        --color-alarm: #d9534f;
+
+        --font-display: "Playfair Display", serif;
+        --font-sans: "Inter", sans-serif;
+        --font-type: "Special Elite", monospace;
+      }
+
+      @layer base {
+        button:not(:disabled),
+        [role="button"]:not(:disabled) {
+          cursor: pointer;
+        }
+      }
+
+      /* Same utilities as index.html and journal.html */
+      @utility film-strip-card {
+        width: 0.75rem;
+        flex-shrink: 0;
+        background-image: repeating-linear-gradient(to bottom, var(--color-ink) 0 10px, transparent 10px 18px);
+        background-size: 5px 14px;
+        background-position: center;
+        background-repeat: repeat-y;
+      }
+      @utility film-strip-entry {
+        width: 1.25rem;
+        flex-shrink: 0;
+        background-color: var(--color-frame);
+        background-image: repeating-linear-gradient(to bottom, var(--color-ink) 0 10px, transparent 10px 18px);
+        background-size: 8px 18px;
+        background-position: center;
+        background-repeat: repeat-y;
+      }
+      @utility note-lines {
+        background-image: repeating-linear-gradient(to bottom, transparent 0 23px, #e4d6bd 23px 24px);
+      }
+      @utility entry-grid {
+        grid-template-columns: 9rem 1fr;
+      }
+    </style>
+  </head>
+  <body class="bg-ink font-sans text-cream antialiased">
+    <main class="mx-auto max-w-6xl space-y-20 px-4 py-14 sm:px-6">
+      <header>
+        <p class="font-type text-xs tracking-widest text-amber">MOVIE DIARY · DESIGN REFERENCE</p>
+        <h1 class="mt-2 font-display text-5xl font-extrabold">Dynamic <em class="text-amber">components</em></h1>
+        <p class="mt-4 max-w-2xl text-dust">
+          Every part of the UI that is built from data, shown with sample data. The static layout (navbar, hero, headings, footer, dialog
+          shell) is already in <code class="text-cream">index.html</code> and <code class="text-cream">journal.html</code>. Read this file's
+          source for the markup: each piece sits between <code class="text-cream">COMPONENT START</code> and
+          <code class="text-cream">COMPONENT END</code> comments.
+        </p>
+        <ol class="mt-6 grid gap-1 text-sm text-dust sm:grid-cols-2">
+          <li><a href="#movie-card" class="hover:text-amber">1. Movie card (homepage + search)</a></li>
+          <li><a href="#popular-error" class="hover:text-amber">2. Popular movies: error message</a></li>
+          <li><a href="#search-results-filled" class="hover:text-amber">3. Search dialog with results</a></li>
+          <li><a href="#search-messages" class="hover:text-amber">4. Search dialog: no results / failed</a></li>
+          <li><a href="#count" class="hover:text-amber">5. Favourites count (journal)</a></li>
+          <li><a href="#journal-entry" class="hover:text-amber">6. Journal entry</a></li>
+          <li><a href="#empty-journal" class="hover:text-amber">7. Empty journal</a></li>
+        </ol>
+      </header>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           1. MOVIE CARD
+           Page: index.html (homepage)
+           Goes in: #popular-movies (Popular this week grid) and in the
+           results grid inside #search-results (search dialog)
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="movie-card" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">1. Movie card</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">FR011 · HOMEPAGE + SEARCH DIALOG</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> one movie as a film frame: poster, title, year, rating and the favourite button.</p>
+          <p>
+            <strong class="text-cream">Where:</strong> in <code class="text-cream">#popular-movies</code> (the popular grid) and in the results
+            grid inside <code class="text-cream">#search-results</code>. Same card in both places.
+          </p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><strong class="text-cream">Data:</strong> {poster url}, {title}, {year} = first 4 characters of <code>release_date</code>, {rating} = <code>vote_average</code> with one decimal, {id} = TMDB id.</li>
+            <li><strong class="text-cream">Button look:</strong> <code>aria-pressed="false"</code> shows the outline "＋ Add to my reel"; <code>aria-pressed="true"</code> shows the filled amber "✓ On my reel". The classes do the swap.</li>
+            <li><strong class="text-cream">No poster:</strong> when <code>poster_path</code> is <code>null</code>, the "NO POSTER" block takes the place of the <code>&lt;img&gt;</code>.</li>
+            <li><strong class="text-cream">No year:</strong> when <code>release_date</code> is empty, the year and the dot are left out.</li>
+            <li>Long titles are cut with <code>truncate</code>; the full title goes in the <code>title</code> attribute.</li>
+          </ul>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · INSIDE #popular-movies</p>
+        <div class="rounded-2xl border border-dashed border-frame p-5">
+          <!-- #popular-movies already has these classes in index.html -->
+          <div class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <!-- COMPONENT START: movie card, not on my reel (button aria-pressed="false")
+                 Page: index.html · Goes in: #popular-movies and #search-results -->
+            <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+              <div class="film-strip-card"></div>
+              <div class="flex min-w-0 flex-1 flex-col py-3">
+                <img
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23c2410c'/%3E%3Cstop offset='1' stop-color='%23431407'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                  alt="Dune: Part Two poster"
+                  class="aspect-2/3 w-full rounded-sm object-cover"
+                />
+                <div class="flex flex-1 flex-col px-1 pt-3">
+                  <h3 class="truncate font-semibold" title="Dune: Part Two">Dune: Part Two</h3>
+                  <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                    <span>2024</span><span aria-hidden="true">·</span><span class="text-amber">★ 8.2</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-movie-id="693134"
+                    aria-pressed="false"
+                    class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink"
+                  >
+                    <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                    <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                  </button>
+                </div>
+              </div>
+              <div class="film-strip-card"></div>
+            </article>
+            <!-- COMPONENT END -->
+
+            <!-- COMPONENT START: movie card, on my reel (button aria-pressed="true"; identical markup, only aria-pressed differs)
+                 Page: index.html · Goes in: #popular-movies and #search-results -->
+            <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+              <div class="film-strip-card"></div>
+              <div class="flex min-w-0 flex-1 flex-col py-3">
+                <img
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%230d9488'/%3E%3Cstop offset='1' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                  alt="Spirited Away poster"
+                  class="aspect-2/3 w-full rounded-sm object-cover"
+                />
+                <div class="flex flex-1 flex-col px-1 pt-3">
+                  <h3 class="truncate font-semibold" title="Spirited Away">Spirited Away</h3>
+                  <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                    <span>2001</span><span aria-hidden="true">·</span><span class="text-amber">★ 8.5</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-movie-id="129"
+                    aria-pressed="true"
+                    class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink"
+                  >
+                    <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                    <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                  </button>
+                </div>
+              </div>
+              <div class="film-strip-card"></div>
+            </article>
+            <!-- COMPONENT END -->
+
+            <!-- COMPONENT START: movie card, long title (truncated, full title in the title attribute)
+                 Page: index.html · Goes in: #popular-movies and #search-results -->
+            <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+              <div class="film-strip-card"></div>
+              <div class="flex min-w-0 flex-1 flex-col py-3">
+                <img
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23ec4899'/%3E%3Cstop offset='1' stop-color='%239a3412'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                  alt="The Grand Budapest Hotel poster"
+                  class="aspect-2/3 w-full rounded-sm object-cover"
+                />
+                <div class="flex flex-1 flex-col px-1 pt-3">
+                  <h3 class="truncate font-semibold" title="The Grand Budapest Hotel">The Grand Budapest Hotel</h3>
+                  <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                    <span>2014</span><span aria-hidden="true">·</span><span class="text-amber">★ 8.0</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-movie-id="120467"
+                    aria-pressed="false"
+                    class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink"
+                  >
+                    <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                    <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                  </button>
+                </div>
+              </div>
+              <div class="film-strip-card"></div>
+            </article>
+            <!-- COMPONENT END -->
+
+            <!-- COMPONENT START: movie card, no poster (poster_path is null): the NO POSTER block replaces the <img>
+                 Page: index.html · Goes in: #popular-movies and #search-results -->
+            <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+              <div class="film-strip-card"></div>
+              <div class="flex min-w-0 flex-1 flex-col py-3">
+                <div class="flex aspect-2/3 flex-col items-center justify-center gap-3 rounded-sm bg-ink text-dust">
+                  <span class="font-type text-xs tracking-widest">NO POSTER</span>
+                </div>
+                <div class="flex flex-1 flex-col px-1 pt-3">
+                  <h3 class="truncate font-semibold" title="Arrival">Arrival</h3>
+                  <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                    <span>2016</span><span aria-hidden="true">·</span><span class="text-amber">★ 7.6</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-movie-id="329865"
+                    aria-pressed="false"
+                    class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink"
+                  >
+                    <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                    <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                  </button>
+                </div>
+              </div>
+              <div class="film-strip-card"></div>
+            </article>
+            <!-- COMPONENT END -->
+
+            <!-- COMPONENT START: movie card, no year (release_date is ""): only the rating is shown
+                 Page: index.html · Goes in: #popular-movies and #search-results -->
+            <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+              <div class="film-strip-card"></div>
+              <div class="flex min-w-0 flex-1 flex-col py-3">
+                <img
+                  src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%231e1b4b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                  alt="Untitled Project poster"
+                  class="aspect-2/3 w-full rounded-sm object-cover"
+                />
+                <div class="flex flex-1 flex-col px-1 pt-3">
+                  <h3 class="truncate font-semibold" title="Untitled Project">Untitled Project</h3>
+                  <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                    <span class="text-amber">★ 0.0</span>
+                  </p>
+                  <button
+                    type="button"
+                    data-movie-id="1000001"
+                    aria-pressed="false"
+                    class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink"
+                  >
+                    <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                    <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                  </button>
+                </div>
+              </div>
+              <div class="film-strip-card"></div>
+            </article>
+            <!-- COMPONENT END -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           2. POPULAR MOVIES: ERROR MESSAGE
+           Page: index.html (homepage)
+           Goes in: #popular-movies, instead of the cards
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="popular-error" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">2. Popular movies: error message</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">FR013 · HOMEPAGE</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> the message shown instead of the cards when the popular movies cannot be loaded (bad token, offline, TMDB down).</p>
+          <p>
+            <strong class="text-cream">Where:</strong> inside <code class="text-cream">#popular-movies</code>, instead of the cards. That container
+            is a grid, so the message carries <code>col-span-full</code> to span the whole row.
+          </p>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · INSIDE #popular-movies</p>
+        <div class="rounded-2xl border border-dashed border-frame p-5">
+          <div class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            <!-- COMPONENT START: popular movies error message ("The projector jammed")
+                 Page: index.html · Goes in: #popular-movies, instead of the cards (col-span-full because it is a grid) -->
+            <div class="col-span-full mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-dashed border-frame px-6 py-14 text-center">
+              <h3 class="font-display text-2xl font-bold">The projector jammed</h3>
+              <p class="mt-2 text-sm text-dust">We couldn't load the popular movies. Check your connection or your TMDB token, then try again.</p>
+            </div>
+            <!-- COMPONENT END -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           3. SEARCH DIALOG WITH RESULTS ("Roll film")
+           Page: index.html (homepage)
+           Goes in: #search-title (the heading text) and #search-results
+           (count line + results grid), inside the existing #search-dialog
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="search-results-filled" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">3. Search dialog with results</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">FR010 · HOMEPAGE · "ROLL FILM"</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p>
+            <strong class="text-cream">What:</strong> the search dialog after a search with results. The dialog shell (strips, close button) is
+            already in <code class="text-cream">index.html</code> as <code class="text-cream">#search-dialog</code>.
+          </p>
+          <p><strong class="text-cream">Where:</strong></p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><code class="text-cream">#search-title</code> holds the text <code>Results for “{query}”</code>.</li>
+            <li><code class="text-cream">#search-results</code> holds the "{n} films found" line, then a grid with one movie card (section 1) per result.</li>
+            <li>The dialog opens from <code class="text-cream">#search-form</code> (Enter or "Roll film") with <code>showModal()</code>, and closes with the ✕ button or Esc.</li>
+          </ul>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · THE OPEN DIALOG (shown inline here; in the page it is a modal)</p>
+        <!-- Same classes as #search-dialog in index.html, minus the modal-only ones (m-auto, backdrop) -->
+        <div class="mx-auto max-w-4xl overflow-hidden rounded-2xl bg-booth text-cream shadow-2xl ring-1 shadow-amber/20 ring-white/10">
+          <div class="flex">
+            <div class="film-strip-card bg-frame"></div>
+            <div class="min-w-0 flex-1 p-5 sm:p-6">
+              <div class="mb-4 flex items-center justify-between gap-4">
+                <!-- text of #search-title -->
+                <h2 class="font-display text-2xl font-bold">Results for “matrix”</h2>
+                <button type="button" aria-label="Close search" class="flex size-8 items-center justify-center rounded-full border border-dust/40 text-dust transition hover:border-cream hover:text-cream">
+                  <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+              <!-- #search-results (already has max-h-[65vh] overflow-y-auto in index.html) -->
+              <div class="max-h-[65vh] overflow-y-auto">
+                <!-- COMPONENT START: search results: "{n} films found" line + grid of movie cards (section 1)
+                     Page: index.html · Goes in: #search-results, inside #search-dialog -->
+                <p class="mb-4 text-sm text-dust">4 films found</p>
+                <div class="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4">
+                  <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+                    <div class="film-strip-card"></div>
+                    <div class="flex min-w-0 flex-1 flex-col py-3">
+                      <img
+                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2322c55e'/%3E%3Cstop offset='1' stop-color='%23052e16'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                        alt="The Matrix poster"
+                        class="aspect-2/3 w-full rounded-sm object-cover"
+                      />
+                      <div class="flex flex-1 flex-col px-1 pt-3">
+                        <h3 class="truncate font-semibold" title="The Matrix">The Matrix</h3>
+                        <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                          <span>1999</span><span aria-hidden="true">·</span><span class="text-amber">★ 8.2</span>
+                        </p>
+                        <button type="button" data-movie-id="603" aria-pressed="true" class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink">
+                          <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                          <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="film-strip-card"></div>
+                  </article>
+                  <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+                    <div class="film-strip-card"></div>
+                    <div class="flex min-w-0 flex-1 flex-col py-3">
+                      <img
+                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2316a34a'/%3E%3Cstop offset='1' stop-color='%23022c22'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                        alt="The Matrix Reloaded poster"
+                        class="aspect-2/3 w-full rounded-sm object-cover"
+                      />
+                      <div class="flex flex-1 flex-col px-1 pt-3">
+                        <h3 class="truncate font-semibold" title="The Matrix Reloaded">The Matrix Reloaded</h3>
+                        <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                          <span>2003</span><span aria-hidden="true">·</span><span class="text-amber">★ 7.1</span>
+                        </p>
+                        <button type="button" data-movie-id="604" aria-pressed="false" class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink">
+                          <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                          <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="film-strip-card"></div>
+                  </article>
+                  <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+                    <div class="film-strip-card"></div>
+                    <div class="flex min-w-0 flex-1 flex-col py-3">
+                      <img
+                        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2334d399'/%3E%3Cstop offset='1' stop-color='%23312e81'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                        alt="The Animatrix poster"
+                        class="aspect-2/3 w-full rounded-sm object-cover"
+                      />
+                      <div class="flex flex-1 flex-col px-1 pt-3">
+                        <h3 class="truncate font-semibold" title="The Animatrix">The Animatrix</h3>
+                        <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                          <span>2003</span><span aria-hidden="true">·</span><span class="text-amber">★ 7.3</span>
+                        </p>
+                        <button type="button" data-movie-id="55931" aria-pressed="false" class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink">
+                          <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                          <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="film-strip-card"></div>
+                  </article>
+                  <article class="flex overflow-hidden rounded-lg bg-frame shadow-lg ring-1 ring-white/5 transition hover:-translate-y-1 hover:ring-amber/40">
+                    <div class="film-strip-card"></div>
+                    <div class="flex min-w-0 flex-1 flex-col py-3">
+                      <div class="flex aspect-2/3 flex-col items-center justify-center gap-3 rounded-sm bg-ink text-dust">
+                        <span class="font-type text-xs tracking-widest">NO POSTER</span>
+                      </div>
+                      <div class="flex flex-1 flex-col px-1 pt-3">
+                        <h3 class="truncate font-semibold" title="The Matrix Resurrections">The Matrix Resurrections</h3>
+                        <p class="mt-1 flex items-center gap-2 text-xs text-dust">
+                          <span>2021</span><span aria-hidden="true">·</span><span class="text-amber">★ 6.4</span>
+                        </p>
+                        <button type="button" data-movie-id="624860" aria-pressed="false" class="group mt-3 flex items-center justify-center gap-2 rounded-full border border-amber/40 py-2 text-xs font-semibold text-amber transition hover:bg-amber/10 aria-pressed:border-amber aria-pressed:bg-amber aria-pressed:text-ink">
+                          <span class="group-aria-pressed:hidden">＋ Add to my reel</span>
+                          <span class="hidden group-aria-pressed:inline">✓ On my reel</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="film-strip-card"></div>
+                  </article>
+                </div>
+                <!-- COMPONENT END -->
+              </div>
+            </div>
+            <div class="film-strip-card bg-frame"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           4. SEARCH DIALOG: NO RESULTS / SEARCH FAILED ("Roll film")
+           Page: index.html (homepage)
+           Goes in: #search-results, inside #search-dialog, instead of the results
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="search-messages" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">4. Search dialog: no results / search failed</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">FR010 · FR013 · HOMEPAGE · "ROLL FILM"</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> the message the dialog shows instead of cards. Same layout as the popular error (section 2), different text.</p>
+          <p>
+            <strong class="text-cream">Where:</strong> inside <code class="text-cream">#search-results</code>, while <code class="text-cream">#search-title</code>
+            still says <code>Results for “{query}”</code>. No <code>col-span-full</code> here: <code>#search-results</code> is not a grid.
+          </p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><strong class="text-cream">No results:</strong> the search worked but TMDB found nothing. {query} is what the user typed.</li>
+            <li><strong class="text-cream">Search failed:</strong> the request itself failed (offline, bad token, TMDB down).</li>
+          </ul>
+        </div>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-2">
+          <div>
+            <p class="mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · NO RESULTS</p>
+            <div class="overflow-hidden rounded-2xl bg-booth ring-1 ring-white/10">
+              <div class="flex">
+                <div class="film-strip-card bg-frame"></div>
+                <div class="min-w-0 flex-1 p-5 sm:p-6">
+                  <h2 class="mb-4 font-display text-2xl font-bold">Results for “xqzt”</h2>
+                  <!-- COMPONENT START: search message, no results ("No reels match …")
+                       Page: index.html · Goes in: #search-results, inside #search-dialog -->
+                  <div class="mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-dashed border-frame px-6 py-14 text-center">
+                    <h3 class="font-display text-2xl font-bold">No reels match “xqzt”</h3>
+                    <p class="mt-2 text-sm text-dust">Check the spelling or try another title.</p>
+                  </div>
+                  <!-- COMPONENT END -->
+                </div>
+                <div class="film-strip-card bg-frame"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · SEARCH FAILED</p>
+            <div class="overflow-hidden rounded-2xl bg-booth ring-1 ring-white/10">
+              <div class="flex">
+                <div class="film-strip-card bg-frame"></div>
+                <div class="min-w-0 flex-1 p-5 sm:p-6">
+                  <h2 class="mb-4 font-display text-2xl font-bold">Results for “matrix”</h2>
+                  <!-- COMPONENT START: search message, request failed ("Search failed")
+                       Page: index.html · Goes in: #search-results, inside #search-dialog -->
+                  <div class="mx-auto flex max-w-lg flex-col items-center rounded-2xl border border-dashed border-frame px-6 py-14 text-center">
+                    <h3 class="font-display text-2xl font-bold">Search failed</h3>
+                    <p class="mt-2 text-sm text-dust">Something went wrong while searching TMDB. Please try again.</p>
+                  </div>
+                  <!-- COMPONENT END -->
+                </div>
+                <div class="film-strip-card bg-frame"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           5. FAVOURITES COUNT
+           Page: journal.html
+           Goes in: the text of #favourites-count, next to the "My Reel" heading
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="count" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">5. Favourites count</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">JOURNAL</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> how many films are saved, next to the "My Reel" heading. The element and its classes are already in <code class="text-cream">journal.html</code>; only its text is filled in.</p>
+          <p><strong class="text-cream">Where:</strong> the text of <code class="text-cream">#favourites-count</code>.</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><code>{n} FRAMES ON THIS REEL</code>, singular for one: <code>1 FRAME ON THIS REEL</code>.</li>
+          </ul>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · JOURNAL HEADING</p>
+        <div class="rounded-2xl border border-dashed border-frame p-5">
+          <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 class="font-display text-5xl font-extrabold">My <em class="text-amber">Reel</em></h1>
+              <p class="mt-2 text-dust">Every film you saved, with your own notes. Stored in this browser.</p>
+            </div>
+            <div class="space-y-1 sm:text-right">
+              <!-- COMPONENT START: favourites count text ("{n} FRAMES ON THIS REEL")
+                   Page: journal.html · Goes in: #favourites-count (only the text; the <p> already exists) -->
+              <p class="shrink-0 font-type text-xs tracking-widest text-dust">4 FRAMES ON THIS REEL</p>
+              <!-- COMPONENT END -->
+              <p class="shrink-0 font-type text-xs tracking-widest text-dust/50">1 FRAME ON THIS REEL</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           6. JOURNAL ENTRY
+           Page: journal.html
+           Goes in: #favourites-list, one per saved movie
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="journal-entry" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">6. Journal entry</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">JOURNAL</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> one saved movie, as a film frame: poster, title, year, rating, overview, the personal note card, and the "Cut" and "Save note" buttons.</p>
+          <p><strong class="text-cream">Where:</strong> one per saved movie, inside <code class="text-cream">#favourites-list</code>. Next to each other they look like one long film strip.</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><strong class="text-cream">Data:</strong> {id}, {poster url}, {title}, {year}, {rating}, {overview} (2 lines max, can be empty), {note} (the textarea's content, can be empty).</li>
+            <li><code>data-movie-id="{id}"</code> sits on the <code>&lt;article&gt;</code>; <code>note-{id}</code> links the "MY NOTE" label to its textarea.</li>
+            <li>"✓ NOTE SAVED" has <code>hidden</code> by default. The first example shows it without <code>hidden</code>, the second with it.</li>
+            <li><strong class="text-cream">Mobile:</strong> the poster sits above the text; from <code>sm</code> up, <code>sm:entry-grid</code> puts them side by side.</li>
+            <li><strong class="text-cream">No poster:</strong> the same "NO POSTER" block as the card, with the image's size classes (<code>mx-auto w-32 sm:w-36</code>).</li>
+          </ul>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · INSIDE #favourites-list</p>
+        <div class="rounded-2xl border border-dashed border-frame p-5">
+          <div class="mx-auto max-w-4xl">
+            <!-- #favourites-list already has these classes in journal.html -->
+            <div class="space-y-1 rounded-2xl bg-ink">
+              <!-- COMPONENT START: journal entry with a note ("✓ NOTE SAVED" visible)
+                   Page: journal.html · Goes in: #favourites-list, one per saved movie -->
+              <article data-movie-id="129" class="flex overflow-hidden rounded-xl bg-frame ring-1 ring-white/5">
+                <div class="film-strip-entry"></div>
+                <div class="grid flex-1 gap-6 py-5 pr-2 sm:entry-grid">
+                  <img
+                    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%230d9488'/%3E%3Cstop offset='1' stop-color='%231e3a8a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                    alt="Spirited Away poster"
+                    class="mx-auto aspect-2/3 w-32 rounded object-cover sm:w-36"
+                  />
+                  <div class="flex min-w-0 flex-col">
+                    <div class="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 class="font-display text-2xl font-bold">Spirited Away</h2>
+                        <p class="mt-1 text-sm text-dust">2001 · <span class="text-amber">★ 8.5</span></p>
+                      </div>
+                      <button type="button" class="flex shrink-0 items-center gap-1.5 rounded-full border border-frame bg-ink/40 px-3 py-1.5 text-xs text-dust transition hover:border-alarm hover:text-alarm">Cut</button>
+                    </div>
+                    <p class="mt-3 line-clamp-2 text-sm text-dust/90">A girl wanders into a world of spirits and must work in a bathhouse to free her parents.</p>
+                    <label for="note-129" class="mt-4 mb-1.5 font-type text-xs tracking-widest text-dust">MY NOTE</label>
+                    <div class="rounded-lg bg-cream p-1 shadow-inner">
+                      <textarea
+                        id="note-129"
+                        rows="2"
+                        placeholder="What did you think? Where did you watch it?"
+                        class="note-lines block w-full resize-none rounded-md bg-cream px-3 py-1 font-type text-sm leading-6 text-ink placeholder:text-ink/40 focus:outline-none"
+                      >Rewatched on a rainy Sunday. The train scene still gets me every single time.</textarea>
+                    </div>
+                    <div class="mt-2 flex items-center justify-end gap-3">
+                      <span class="font-type text-xs text-amber">✓ NOTE SAVED</span>
+                      <button type="button" class="rounded-full bg-amber px-4 py-1.5 text-xs font-semibold text-ink hover:bg-amber-light">Save note</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="film-strip-entry"></div>
+              </article>
+              <!-- COMPONENT END -->
+
+              <!-- COMPONENT START: journal entry with an empty note (placeholder shown, "✓ NOTE SAVED" hidden)
+                   Page: journal.html · Goes in: #favourites-list, one per saved movie -->
+              <article data-movie-id="244786" class="flex overflow-hidden rounded-xl bg-frame ring-1 ring-white/5">
+                <div class="film-strip-entry"></div>
+                <div class="grid flex-1 gap-6 py-5 pr-2 sm:entry-grid">
+                  <img
+                    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 3'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23dc2626'/%3E%3Cstop offset='1' stop-color='%23180808'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='2' height='3' fill='url(%23g)'/%3E%3C/svg%3E"
+                    alt="Whiplash poster"
+                    class="mx-auto aspect-2/3 w-32 rounded object-cover sm:w-36"
+                  />
+                  <div class="flex min-w-0 flex-col">
+                    <div class="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 class="font-display text-2xl font-bold">Whiplash</h2>
+                        <p class="mt-1 text-sm text-dust">2014 · <span class="text-amber">★ 8.4</span></p>
+                      </div>
+                      <button type="button" class="flex shrink-0 items-center gap-1.5 rounded-full border border-frame bg-ink/40 px-3 py-1.5 text-xs text-dust transition hover:border-alarm hover:text-alarm">Cut</button>
+                    </div>
+                    <p class="mt-3 line-clamp-2 text-sm text-dust/90">A young drummer is pushed to his limits by a ruthless music instructor.</p>
+                    <label for="note-244786" class="mt-4 mb-1.5 font-type text-xs tracking-widest text-dust">MY NOTE</label>
+                    <div class="rounded-lg bg-cream p-1 shadow-inner">
+                      <textarea
+                        id="note-244786"
+                        rows="2"
+                        placeholder="What did you think? Where did you watch it?"
+                        class="note-lines block w-full resize-none rounded-md bg-cream px-3 py-1 font-type text-sm leading-6 text-ink placeholder:text-ink/40 focus:outline-none"
+                      ></textarea>
+                    </div>
+                    <div class="mt-2 flex items-center justify-end gap-3">
+                      <span class="hidden font-type text-xs text-amber">✓ NOTE SAVED</span>
+                      <button type="button" class="rounded-full bg-amber px-4 py-1.5 text-xs font-semibold text-ink hover:bg-amber-light">Save note</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="film-strip-entry"></div>
+              </article>
+              <!-- COMPONENT END -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════════════════
+           7. EMPTY JOURNAL
+           Page: journal.html
+           Goes in: #favourites-list, instead of the entries
+           ═══════════════════════════════════════════════════════════════════ -->
+      <section id="empty-journal" class="scroll-mt-8">
+        <h2 class="font-display text-3xl font-bold">7. Empty journal</h2>
+        <p class="mt-1 font-type text-xs tracking-widest text-amber">JOURNAL</p>
+        <div class="mt-4 max-w-3xl space-y-2 text-sm text-dust">
+          <p><strong class="text-cream">What:</strong> the message shown when no films are saved, with a link back to the homepage.</p>
+          <p><strong class="text-cream">Where:</strong> inside <code class="text-cream">#favourites-list</code>, instead of the entries.</p>
+        </div>
+
+        <p class="mt-8 mb-3 font-type text-xs tracking-widest text-dust">EXAMPLE · INSIDE #favourites-list</p>
+        <div class="rounded-2xl border border-dashed border-frame p-5">
+          <div class="mx-auto max-w-4xl">
+            <div class="space-y-1 rounded-2xl bg-ink">
+              <!-- COMPONENT START: empty journal ("Your reel is empty")
+                   Page: journal.html · Goes in: #favourites-list, instead of the entries -->
+              <div class="flex flex-col items-center rounded-2xl border border-dashed border-frame px-6 py-20 text-center">
+                <h2 class="font-display text-3xl font-bold">Your reel is empty</h2>
+                <p class="mt-2 max-w-sm text-dust">Add films from the homepage or from a search, and they'll be spliced in here.</p>
+                <a href="../index.html" class="mt-6 rounded-full bg-amber px-6 py-2.5 text-sm font-semibold text-ink hover:bg-amber-light">Browse popular movies</a>
+              </div>
+              <!-- COMPONENT END -->
+            </div>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-dust">In <code>journal.html</code> the link is <code>href="index.html"</code> (here it is <code>../index.html</code> because this file lives in <code>design/</code>).</p>
+      </section>
+    </main>
+  </body>
+</html>
